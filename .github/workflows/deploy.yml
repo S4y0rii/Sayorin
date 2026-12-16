@@ -1,0 +1,54 @@
+name: Build and Deploy Blog to Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+  repository_dispatch:
+    types:
+      - content-updated
+  workflow_dispatch:
+
+concurrency:
+  group: blog-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout blog-theme (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout private blog-content into src/content-link
+        uses: actions/checkout@v4
+        with:
+          repository: S4y0rii/blog-content
+          ref: main
+          token: ${{ secrets.CONTENT_READ_TOKEN }}
+          path: src/content-link
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run build
+
+      - name: Deploy to Cloudflare Workers (Static Assets)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy

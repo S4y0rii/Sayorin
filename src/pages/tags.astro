@@ -1,0 +1,162 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleRow from '../components/ArticleRow.astro';
+import { getArticles } from '../lib/content';
+
+const UNTAGGED_KEY = '__untagged__';
+const articles = await getArticles();
+
+// 统计所有标签（按出现次数降序，同次数按字典序）
+const tagCountMap = new Map<string, number>();
+let untaggedCount = 0;
+
+for (const article of articles) {
+  if (article.tags.length === 0) {
+    untaggedCount += 1;
+  } else {
+    for (const tag of article.tags) {
+      tagCountMap.set(tag, (tagCountMap.get(tag) ?? 0) + 1);
+    }
+  }
+}
+
+const tags = Array.from(tagCountMap.entries())
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+  .map(([name]) => name);
+---
+
+<BaseLayout title="Tags" description="按标签并集筛选所有文章。">
+  <div class="page-container">
+    {/* 平铺全部标签 + 可勾选的「无标签」选项 */}
+    <section aria-label="标签选择" class="mt-3 mb-5">
+      <div id="tag-selector" class="flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-[0.9rem]">
+        {
+          tags.map((tag) => (
+            <button
+              type="button"
+              class="tag-btn cursor-pointer border border-line bg-transparent px-2 py-0.5 text-[var(--color-fg)]"
+              data-tag={tag}
+              aria-pressed="false"
+            >
+              #{tag}
+            </button>
+          ))
+        }
+        <button
+          type="button"
+          class="tag-btn cursor-pointer border border-line bg-transparent px-2 py-0.5 text-muted"
+          data-tag={UNTAGGED_KEY}
+          aria-pressed="false"
+        >
+          [无标签{untaggedCount > 0 ? ` · ${untaggedCount}` : ''}]
+        </button>
+      </div>
+    </section>
+
+    <hr class="my-5" />
+
+    <section id="tagged-articles">
+      {
+        articles.map((article) => {
+          const encoded =
+            article.tags.length === 0
+              ? JSON.stringify([UNTAGGED_KEY])
+              : JSON.stringify(article.tags);
+          return <ArticleRow article={article} dataTagsAttr={encoded} />;
+        })
+      }
+      <p id="tags-empty-state" class="hidden mt-8 text-center text-muted">
+        没有匹配所选标签的文章。
+      </p>
+    </section>
+  </div>
+
+  <style>
+    .tag-btn[aria-pressed='true'] {
+      background-color: var(--color-tag-active-bg);
+      color: var(--color-tag-active-fg);
+      border-color: var(--color-tag-active-bg);
+    }
+  </style>
+
+  <script is:inline>
+    (() => {
+      const buttons = Array.from(document.querySelectorAll('#tag-selector .tag-btn'));
+      const items = Array.from(document.querySelectorAll('#tagged-articles [data-article-item]'));
+      const emptyState = document.getElementById('tags-empty-state');
+      const validTags = new Set(buttons.map((btn) => btn.dataset.tag || ''));
+
+      const selected = new Set();
+
+      function readFromUrl() {
+        selected.clear();
+        const params = new URLSearchParams(window.location.search);
+        const raw = params.get('t');
+        if (!raw) return;
+        for (const part of raw.split(',')) {
+          const tag = part.trim();
+          if (tag && validTags.has(tag)) {
+            selected.add(tag);
+          }
+        }
+      }
+
+      function syncToUrl() {
+        const url = new URL(window.location.href);
+        if (selected.size === 0) {
+          url.searchParams.delete('t');
+        } else {
+          url.searchParams.set('t', Array.from(selected).join(','));
+        }
+        window.history.replaceState({}, '', url);
+      }
+
+      function applyFilter() {
+        for (const btn of buttons) {
+          const tag = btn.dataset.tag || '';
+          btn.setAttribute('aria-pressed', selected.has(tag) ? 'true' : 'false');
+        }
+
+        let visibleCount = 0;
+        for (const el of items) {
+          if (selected.size === 0) {
+            el.style.display = '';
+            visibleCount += 1;
+            continue;
+          }
+
+          let itemTags = [];
+          try {
+            itemTags = JSON.parse(el.dataset.tags || '[]');
+          } catch {}
+
+          // 并集（OR）：包含任意一个已选标签即展示
+          const matched = itemTags.some((t) => selected.has(t));
+          el.style.display = matched ? '' : 'none';
+          if (matched) visibleCount += 1;
+        }
+
+        if (emptyState) {
+          emptyState.classList.toggle('hidden', visibleCount > 0);
+        }
+      }
+
+      for (const btn of buttons) {
+        btn.addEventListener('click', () => {
+          const tag = btn.dataset.tag || '';
+          if (!tag) return;
+          if (selected.has(tag)) {
+            selected.delete(tag);
+          } else {
+            selected.add(tag);
+          }
+          syncToUrl();
+          applyFilter();
+        });
+      }
+
+      readFromUrl();
+      applyFilter();
+    })();
+  </script>
+</BaseLayout>

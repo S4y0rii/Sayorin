@@ -1,0 +1,46 @@
+---
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+const navItems = [
+  { label: 'Index', href: '/' },
+  { label: 'Articles', href: '/articles' },
+  { label: 'Tags', href: '/tags' },
+  { label: 'Memos', href: '/memos' },
+  { label: 'Flinks', href: '/flinks' },
+  { label: 'Intro', href: '/intro' },
+];
+
+function isActive(href: string, path: string): boolean {
+  const normalized = path.replace(/\/+$/, '') || '/';
+  if (href === '/') return normalized === '/';
+  return normalized === href || normalized.startsWith(`${href}/`);
+}
+---
+
+<header id="top" class="page-container pt-8 pb-6">
+  <nav
+    aria-label="主导航"
+    class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[0.98rem]"
+  >
+    {
+      navItems.map((item) => {
+        const active = isActive(item.href, currentPath);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              active ? 'font-bold !text-[var(--color-fg)] !no-underline' : '',
+            ]}
+          >
+            {item.label}
+          </a>
+        );
+      })
+    }
+  </nav>
+</header>

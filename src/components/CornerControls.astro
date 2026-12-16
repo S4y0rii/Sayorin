@@ -1,0 +1,81 @@
+---
+// 右下角浮动控制区：最下方常驻换色开关，正上方在顶部内容滚出视口后渐变出现竖排 ASCII 回到顶部箭头
+---
+
+<div class="corner-controls">
+  <button
+    id="back-to-top-btn"
+    type="button"
+    class="corner-btn back-to-top-btn"
+    aria-label="回到顶部"
+    title="回到顶部"
+  >&lt;-- - -</button>
+  <button
+    id="theme-toggle-btn"
+    type="button"
+    class="corner-btn theme-toggle-btn"
+    aria-label="切换深浅色模式"
+    title="切换深浅色模式"
+  >[dark]</button>
+</div>
+
+<script is:inline>
+  (() => {
+    const themeBtn = document.getElementById('theme-toggle-btn');
+    const topBtn = document.getElementById('back-to-top-btn');
+    const root = document.documentElement;
+
+    function syncThemeLabel() {
+      if (!themeBtn) return;
+      const isDark = root.classList.contains('dark');
+      themeBtn.textContent = isDark ? '[light]' : '[dark]';
+    }
+
+    syncThemeLabel();
+
+    themeBtn?.addEventListener('click', () => {
+      const nextDark = !root.classList.contains('dark');
+      root.classList.toggle('dark', nextDark);
+      try {
+        localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+      } catch {}
+      syncThemeLabel();
+    });
+
+    // 若用户未手动覆盖，跟随系统深浅色动态变化
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    media.addEventListener('change', (e) => {
+      try {
+        if (!localStorage.getItem('theme')) {
+          root.classList.toggle('dark', e.matches);
+          syncThemeLabel();
+        }
+      } catch {}
+    });
+
+    // 监测顶部顶栏是否离开视口，平滑显隐回到顶部按钮
+    const topSentinel = document.getElementById('top');
+    if (topBtn && topSentinel && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          topBtn.classList.toggle('is-visible', !entry.isIntersecting);
+        },
+        { threshold: 0 },
+      );
+      observer.observe(topSentinel);
+    } else if (topBtn) {
+      window.addEventListener(
+        'scroll',
+        () => {
+          topBtn.classList.toggle('is-visible', window.scrollY > 120);
+        },
+        { passive: true },
+      );
+    }
+
+    topBtn?.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  })();
+</script>

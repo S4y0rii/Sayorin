@@ -1,0 +1,70 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSinglePage } from '../lib/content';
+import { resolveContentImage } from '../lib/images';
+
+const introEntry = await getSinglePage('intro');
+const rendered = introEntry ? await render(introEntry) : null;
+const IntroContent = rendered?.Content;
+
+const name = introEntry?.data.name || '';
+const rawBio = introEntry?.data.bio;
+const bioLines = Array.isArray(rawBio) ? rawBio : rawBio ? [rawBio] : [];
+const avatarImage = resolveContentImage(introEntry?.data.avatar);
+---
+
+<BaseLayout title="Intro" description={bioLines.join(' ') || '个人简介。'}>
+  <article class="page-container mt-4">
+    {
+      (avatarImage || name || bioLines.length > 0) && (
+        <header class="flex items-start gap-5 mb-8">
+          {avatarImage && (
+            <div class="shrink-0 w-[76px] h-[76px] sm:w-[96px] sm:h-[96px] border border-line overflow-hidden">
+              {typeof avatarImage === 'string' ? (
+                <img
+                  src={avatarImage}
+                  alt={name || 'avatar'}
+                  data-no-dim="true"
+                  class="w-full h-full object-cover block"
+                />
+              ) : (
+                <Image
+                  src={avatarImage}
+                  alt={name || 'avatar'}
+                  width={192}
+                  height={192}
+                  data-no-dim="true"
+                  class="w-full h-full object-cover block"
+                />
+              )}
+            </div>
+          )}
+
+          <div class="min-w-0">
+            {name && <h1 class="m-0 text-[1.45rem] font-bold leading-snug">{name}</h1>}
+            {bioLines.length > 0 && (
+              <div class="mt-1.5 space-y-0.5 text-[0.94rem] text-muted">
+                {bioLines.map((line) => (
+                  <p class="m-0">{line}</p>
+                ))}
+              </div>
+            )}
+          </div>
+        </header>
+      )
+    }
+
+    {/* Intro 按独立文章渲染，不生成 TOC */}
+    {
+      IntroContent ? (
+        <div class="prose-content">
+          <IntroContent />
+        </div>
+      ) : (
+        <p class="text-muted">请在 blog-content/intro.md 中编写个人简介。</p>
+      )
+    }
+  </article>
+</BaseLayout>

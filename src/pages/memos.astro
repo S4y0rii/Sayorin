@@ -1,0 +1,68 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getMemos } from '../lib/content';
+import { formatMemoDateParts } from '../lib/time';
+
+const memos = await getMemos();
+const renderedMemos = await Promise.all(
+  memos.map(async (memo) => ({
+    memo,
+    rendered: await render(memo.entry),
+  })),
+);
+
+let lastYear: number | null = null;
+---
+
+<BaseLayout title="Memos" description="零散想法与日常碎片流。">
+  <div class="page-container mt-4">
+    {
+      renderedMemos.map(({ memo, rendered }, index) => {
+        const MemoContent = rendered.Content;
+        const { year, md } = formatMemoDateParts(memo.time);
+        const isFirstOfYear = lastYear !== memo.year;
+        const isYearBoundary = index > 0 && isFirstOfYear;
+        lastYear = memo.year;
+
+        return (
+          <article
+            id={`memo-${memo.id}`}
+            class:list={[
+              isYearBoundary ? 'mt-14' : index === 0 ? 'mt-0' : 'mt-7',
+            ]}
+          >
+            <time
+              datetime={memo.time.toISOString()}
+              class="block mb-1.5 font-mono leading-none"
+            >
+              {isFirstOfYear ? (
+                <>
+                  <span class="text-[1.6rem] font-bold text-[var(--color-fg)]">{year}</span>
+                  <span class="text-[0.95rem] text-muted">/{md}</span>
+                </>
+              ) : (
+                <span class="text-[0.92rem] text-muted">
+                  {year}/{md}
+                </span>
+              )}
+              {memo.draft && (
+                <span class="ml-2 text-[0.76rem] text-muted">[DRAFT]</span>
+              )}
+            </time>
+
+            <div class="prose-content">
+              <MemoContent />
+            </div>
+          </article>
+        );
+      })
+    }
+
+    {
+      renderedMemos.length === 0 && (
+        <p class="mt-10 text-center text-muted">暂无动态。</p>
+      )
+    }
+  </div>
+</BaseLayout>

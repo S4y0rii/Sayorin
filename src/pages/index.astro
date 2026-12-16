@@ -1,0 +1,101 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleRow from '../components/ArticleRow.astro';
+import { getArticles, getMemos, getSinglePage } from '../lib/content';
+import { formatMemoDateParts } from '../lib/time';
+
+const indexEntry = await getSinglePage('index');
+const indexRendered = indexEntry ? await render(indexEntry) : null;
+const IndexContent = indexRendered?.Content;
+
+const allArticles = await getArticles();
+const pinnedArticles = allArticles.filter((a) => a.pinned);
+const recentArticles = allArticles.filter((a) => !a.pinned).slice(0, 5);
+
+const allMemos = await getMemos();
+const latestMemos = await Promise.all(
+  allMemos.slice(0, 2).map(async (memo) => ({
+    memo,
+    rendered: await render(memo.entry),
+  })),
+);
+---
+
+<BaseLayout>
+  <div class="page-container">
+    {
+      IndexContent && (
+        <section class="prose-content mt-4 mb-10">
+          <IndexContent />
+        </section>
+      )
+    }
+
+    {
+      pinnedArticles.length > 0 && (
+        <section class="mb-8">
+          <div class="section-divider">
+            <span class="section-divider-label">Pinned</span>
+            <span class="section-divider-rule" aria-hidden="true" />
+          </div>
+          <div>
+            {pinnedArticles.map((article) => (
+              <ArticleRow article={article} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      recentArticles.length > 0 && (
+        <section class="mb-10">
+          <div class="section-divider">
+            <span class="section-divider-label">Recent</span>
+            <span class="section-divider-rule" aria-hidden="true" />
+          </div>
+          <div>
+            {recentArticles.map((article) => (
+              <ArticleRow article={article} />
+            ))}
+          </div>
+          <p class="mt-3 text-[0.9rem]">
+            <a href="/articles">All articles -&gt;</a>
+          </p>
+        </section>
+      )
+    }
+
+    {
+      latestMemos.length > 0 && (
+        <section>
+          <div class="section-divider">
+            <span class="section-divider-label">Memos</span>
+            <span class="section-divider-rule" aria-hidden="true" />
+          </div>
+          <div class="space-y-6">
+            {latestMemos.map(({ memo, rendered }) => {
+              const MemoContent = rendered.Content;
+              const { year, md } = formatMemoDateParts(memo.time);
+              return (
+                <div>
+                  <div class="mb-1 font-mono text-[0.86rem] text-muted">
+                    {year}/{md}
+                    {memo.draft && <span class="ml-2">[DRAFT]</span>}
+                  </div>
+                  <div class="prose-content text-[0.96rem]">
+                    <MemoContent />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p class="mt-4 text-[0.9rem]">
+            <a href="/memos">More memos -&gt;</a>
+          </p>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>

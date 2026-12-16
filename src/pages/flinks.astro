@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getFlinks } from '../lib/flinks';
+
+const flinks = await getFlinks();
+---
+
+<BaseLayout title="Flinks" description="友情链接。">
+  <div class="page-container mt-4">
+    {
+      flinks.length > 0 ? (
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-7 list-none m-0 p-0">
+          {flinks.map((item) => (
+            <li class="flex items-start gap-3.5">
+              {item.avatarSrc ? (
+                <img
+                  src={item.avatarSrc}
+                  alt={item.name}
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  data-no-dim="true"
+                  class="w-12 h-12 shrink-0 object-cover border border-line"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  class="w-12 h-12 shrink-0 flex items-center justify-center border border-line font-mono text-[0.95rem] text-muted"
+                >
+                  {(item.name || item.username || '?').slice(0, 1).toUpperCase()}
+                </div>
+              )}
+
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-baseline gap-x-2">
+                  <a
+                    href={item.blog}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-bold text-[1.02rem]"
+                  >
+                    {item.name}
+                  </a>
+                  <a
+                    href={item.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-mono text-[0.78rem] !text-[var(--color-fg-muted)]"
+                  >
+                    gh
+                  </a>
+                </div>
+                {item.bio && (
+                  <p class="mt-1 mb-0 text-[0.86rem] leading-snug text-muted">
+                    {item.bio}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="mt-10 text-center text-muted">暂无友链。</p>
+      )
+    }
+  </div>
+</BaseLayout>

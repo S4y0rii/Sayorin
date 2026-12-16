@@ -1,0 +1,19 @@
+# Build output & Astro cache
+dist/
+.astro/
+node_modules/
+
+# Local environment & symlinked content repo
+.env
+.env.*
+!.env.example
+src/content-link
+
+# Cached friend avatars downloaded during build
+public/_flinks/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.log

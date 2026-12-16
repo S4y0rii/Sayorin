@@ -1,0 +1,79 @@
+---
+export interface TocHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: TocHeading[];
+}
+
+const { headings } = Astro.props;
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{
+  items.length > 0 && (
+    <>
+      {/* 窄屏 / 移动端：正文上方可折叠内联目录 */}
+      <details class="toc-inline">
+        <summary>目录</summary>
+        <ul class="toc-list">
+          {items.map((h) => (
+            <li class={`toc-depth-${h.depth}`}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      {/* 超宽屏（>= 1280px）：右侧留白区极淡悬浮目录，不偏移正文中心 */}
+      <aside class="toc-sidebar" aria-label="文章目录">
+        <div class="font-bold text-[var(--color-fg)] mb-1">目录</div>
+        <ul class="toc-list">
+          {items.map((h) => (
+            <li class={`toc-depth-${h.depth}`}>
+              <a href={`#${h.slug}`} data-toc-slug={h.slug}>
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <script is:inline>
+        (() => {
+          const links = Array.from(document.querySelectorAll('.toc-sidebar a[data-toc-slug]'));
+          if (links.length === 0) return;
+
+          const targets = links
+            .map((link) => ({
+              link,
+              el: document.getElementById(link.dataset.tocSlug || ''),
+            }))
+            .filter((item) => item.el);
+
+          if (targets.length === 0) return;
+
+          function updateActive() {
+            let current = targets[0];
+            for (const item of targets) {
+              if (item.el.getBoundingClientRect().top <= 120) {
+                current = item;
+              } else {
+                break;
+              }
+            }
+            for (const item of targets) {
+              item.link.classList.toggle('is-active', item === current);
+            }
+          }
+
+          updateActive();
+          window.addEventListener('scroll', updateActive, { passive: true });
+        })();
+      </script>
+    </>
+  )
+}

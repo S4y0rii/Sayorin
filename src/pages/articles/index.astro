@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleRow from '../../components/ArticleRow.astro';
+import { getArticles, type ArticleItem } from '../../lib/content';
+
+const articles = await getArticles();
+const pinnedArticles = articles.filter((a) => a.pinned);
+
+// 按年份降序分组（所有文章仍按时间轴保留在对应年份下，置顶区仅作顶部聚合）
+const groupedByYear = new Map<number, ArticleItem[]>();
+for (const article of articles) {
+  const list = groupedByYear.get(article.year) ?? [];
+  list.push(article);
+  groupedByYear.set(article.year, list);
+}
+
+const years = Array.from(groupedByYear.keys()).sort((a, b) => b - a);
+---
+
+<BaseLayout title="Articles" description="所有文章按年份时间轴归档。">
+  <div class="page-container">
+    {/* 顶部各年份小字辅助锚点 */}
+    {
+      years.length > 0 && (
+        <nav aria-label="年份快速跳转" class="mt-2 mb-6 text-center text-[0.84rem] text-muted">
+          {years.map((year, idx) => (
+            <>
+              {idx > 0 && <span class="mx-2">&middot;</span>}
+              <a href={`#year-${year}`}>{year}</a>
+            </>
+          ))}
+        </nav>
+      )
+    }
+
+    {/* 置顶区块 */}
+    {
+      pinnedArticles.length > 0 && (
+        <section>
+          <div class="section-divider">
+            <span class="section-divider-label">Pinned</span>
+            <span class="section-divider-rule" aria-hidden="true" />
+          </div>
+          <div>
+            {pinnedArticles.map((article) => (
+              <ArticleRow article={article} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {/* 按年份分组（年份本身为跳回页顶的超链接，保持正文颜色不变蓝，横线延伸至正文块末端） */}
+    {
+      years.map((year) => {
+        const list = groupedByYear.get(year) ?? [];
+        return (
+          <section id={`year-${year}`} class="scroll-mt-6">
+            <div class="section-divider">
+              <a
+                href="#top"
+                class="section-divider-label"
+                title="点击返回页顶"
+              >
+                {year}
+              </a>
+              <span class="section-divider-rule" aria-hidden="true" />
+            </div>
+            <div>
+              {list.map((article) => (
+                <ArticleRow article={article} />
+              ))}
+            </div>
+          </section>
+        );
+      })
+    }
+
+    {
+      articles.length === 0 && (
+        <p class="mt-10 text-center text-muted">暂无文章。</p>
+      )
+    }
+  </div>
+</BaseLayout>
