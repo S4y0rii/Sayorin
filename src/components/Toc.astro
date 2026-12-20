@@ -28,19 +28,21 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
         </ul>
       </details>
 
-      {/* 超宽屏（>= 1280px）：右侧留白区极淡悬浮目录，不偏移正文中心 */}
-      <aside class="toc-sidebar" aria-label="文章目录">
-        <div class="font-bold text-[var(--color-fg)] mb-1">目录</div>
-        <ul class="toc-list">
-          {items.map((h) => (
-            <li class={`toc-depth-${h.depth}`}>
-              <a href={`#${h.slug}`} data-toc-slug={h.slug}>
-                {h.text}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      {/* 超宽屏（>= 1280px）：右侧留白区极淡悬浮目录，起始对齐文章标题，不覆盖头图且不偏移正文中心 */}
+      <div class="toc-sidebar-track">
+        <aside class="toc-sidebar" aria-label="文章目录">
+          <div class="font-bold text-[var(--color-fg)] mb-1">目录</div>
+          <ul class="toc-list">
+            {items.map((h) => (
+              <li class={`toc-depth-${h.depth}`}>
+                <a href={`#${h.slug}`} data-toc-slug={h.slug}>
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
 
       <script is:inline>
         (() => {

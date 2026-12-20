@@ -353,8 +353,8 @@ a.section-divider-label:hover {
   display: block;
 }
 
-/* 宽屏右侧极淡悬浮 TOC（正文严格保持居中不偏移） */
-.toc-sidebar {
+/* 宽屏右侧极淡悬浮 TOC（起始对齐文章标题、不覆盖头图，正文严格保持居中不偏移） */
+.toc-sidebar-track {
   display: none;
 }
 
@@ -377,13 +377,22 @@ a.section-divider-label:hover {
     display: none;
   }
 
-  .toc-sidebar {
+  .toc-sidebar-track {
     display: block;
-    position: fixed;
-    top: 7rem;
-    left: calc(50% + var(--content-width) / 2 + 3rem);
-    width: min(220px, calc(50vw - var(--content-width) / 2 - 4.5rem));
-    max-height: calc(100vh - 11rem);
+    position: absolute;
+    top: 0.5rem;
+    bottom: 0;
+    left: calc(100% + 2rem);
+    width: min(
+      220px,
+      calc(50vw - (var(--content-width) + var(--content-padding) * 2) / 2 - 3.5rem)
+    );
+  }
+
+  .toc-sidebar {
+    position: sticky;
+    top: 2.5rem;
+    max-height: calc(100vh - 5rem);
     overflow-y: auto;
     font-size: 0.82rem;
     line-height: 1.55;
@@ -422,7 +431,7 @@ a.section-divider-label:hover {
   text-decoration: underline;
 }
 
-/* 右下角浮动工具区（最下方常驻换色，正上方渐变出现竖排 ASCII 回到顶部） */
+/* 右下角浮动工具区（最下方常驻换色，正上方渐变出现回到顶部按钮） */
 .corner-controls {
   position: fixed;
   right: 1.25rem;
@@ -430,7 +439,7 @@ a.section-divider-label:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.45rem;
   z-index: 40;
 }
 
@@ -455,9 +464,6 @@ a.section-divider-label:hover {
   opacity: 0;
   pointer-events: none;
   transform: translateY(6px);
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  letter-spacing: 0.05em;
 }
 
 .back-to-top-btn.is-visible {
