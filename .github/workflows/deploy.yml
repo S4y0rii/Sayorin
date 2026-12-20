@@ -4,30 +4,33 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   repository_dispatch:
     types:
       - content-updated
   workflow_dispatch:
 
 concurrency:
-  group: blog-deploy
+  group: blog-deploy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build-and-deploy:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - name: Checkout blog-theme (main)
+      - name: Checkout Sayorin (blog-theme)
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'repository_dispatch' && 'main' || '' }}
 
-      - name: Checkout private blog-content into src/content-link
+      - name: Checkout private blog (blog-content) into src/content-link
         uses: actions/checkout@v4
         with:
-          repository: S4y0rii/blog-content
+          repository: S4y0rii/blog
           ref: main
           token: ${{ secrets.CONTENT_READ_TOKEN }}
           path: src/content-link
@@ -35,11 +38,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: "npm"
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Type check
+        run: npm run check
 
       - name: Build static site
         env:
@@ -47,6 +53,7 @@ jobs:
         run: npm run build
 
       - name: Deploy to Cloudflare Workers (Static Assets)
+        if: github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
