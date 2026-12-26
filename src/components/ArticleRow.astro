@@ -1,0 +1,48 @@
+---
+import type { ArticleItem } from '../lib/content';
+import { formatYmd } from '../lib/time';
+
+interface Props {
+  article: ArticleItem;
+  dataTagsAttr?: string;
+}
+
+const { article, dataTagsAttr } = Astro.props;
+const dateStr = formatYmd(article.time);
+---
+
+<article
+  class="py-3"
+  data-article-item={dataTagsAttr !== undefined ? 'true' : undefined}
+  data-tags={dataTagsAttr}
+>
+  <div class="flex items-baseline justify-between gap-4">
+    <h3 class="m-0 text-[1.06rem] font-bold leading-snug">
+      <a href={`/articles/${article.slug}`}>{article.title}</a>
+      {
+        article.draft && (
+          <span class="ml-2 font-mono text-[0.76rem] font-normal text-muted">[DRAFT]</span>
+        )
+      }
+    </h3>
+    <time
+      datetime={article.time.toISOString()}
+      class="shrink-0 font-mono text-[0.82rem] text-muted"
+    >
+      {dateStr}
+    </time>
+  </div>
+
+  {
+    (article.tags.length > 0 || article.description) && (
+      <p class="mt-1 mb-0 text-[0.86rem] leading-relaxed text-muted">
+        {article.tags.length > 0 && (
+          <span class="mr-2 font-mono text-[0.8rem]">
+            {article.tags.map((t) => `#${t}`).join(' ')}
+          </span>
+        )}
+        <span>{article.description}</span>
+      </p>
+    )
+  }
+</article>

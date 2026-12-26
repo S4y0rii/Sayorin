@@ -1,0 +1,101 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import CornerControls from '../components/CornerControls.astro';
+import Lightbox from '../components/Lightbox.astro';
+import CodeCopy from '../components/CodeCopy.astro';
+import { getSiteConfig, toAbsoluteUrl } from '../lib/site';
+import { resolveImagePublicSrc } from '../lib/images';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  publishedTime?: string;
+  modifiedTime?: string;
+}
+
+const site = getSiteConfig();
+const {
+  title,
+  description = site.description,
+  ogImage,
+  ogType = 'website',
+  publishedTime,
+  modifiedTime,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${site.title}` : site.title;
+const canonicalUrl = toAbsoluteUrl(Astro.url.pathname);
+
+const resolvedOgSrc =
+  (await resolveImagePublicSrc(ogImage, 1200)) ||
+  (await resolveImagePublicSrc(site.defaultOgImage, 1200));
+const ogImageUrl = resolvedOgSrc ? toAbsoluteUrl(resolvedOgSrc) : '';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="application/rss+xml" title={`${site.title} RSS`} href="/rss.xml" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${site.title} MemoRSS`}
+      href="/memorss.xml"
+    />
+
+    {/* Open Graph */}
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title || site.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+
+    {/* Twitter Card */}
+    <meta name="twitter:card" content={ogImageUrl ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title || site.title} />
+    <meta name="twitter:description" content={description} />
+    {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
+
+    {/* 防刷新白屏闪烁（FOUC）：在首帧渲染前同步确定深浅模式 */}
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const isDark = saved ? saved === 'dark' : prefersDark;
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch {}
+      })();
+    </script>
+  </head>
+
+  <body>
+    <Header currentPath={Astro.url.pathname} />
+
+    {/* 顶栏正下方的全宽插槽（用于文章全宽 cover 头图） */}
+    <slot name="hero" />
+
+    <main>
+      <slot />
+    </main>
+
+    {/* 页脚在主体内容自然结束后出现 */}
+    <Footer />
+
+    <CornerControls />
+    <Lightbox />
+    <CodeCopy />
+  </body>
+</html>

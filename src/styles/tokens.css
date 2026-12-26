@@ -1,0 +1,52 @@
+/*
+ * 全站唯一色彩、字体与版式 Token 定义文件
+ * 修改配色时仅需调整此文件中的 :root（浅色）与 html.dark（深色）变量即可。
+ */
+
+:root {
+  /* 字体栈：纯系统宋体 + 衬线英文 / 系统等宽代码字体 */
+  --font-serif:
+    "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong",
+    "SimSun", Georgia, "Times New Roman", serif;
+  --font-mono:
+    ui-monospace, "JetBrains Mono", Menlo, Monaco, Consolas, "Courier New",
+    monospace;
+
+  /* 版式尺寸 */
+  --content-width: 720px;
+  --content-padding: 20px;
+  --body-size: 16.5px;
+  --body-leading: 1.8;
+
+  /* 浅色模式配色 */
+  --color-bg: #ffffff;
+  --color-fg: #111111;
+  --color-fg-muted: #666666;
+  --color-border: #dcdcdc;
+  --color-link: #0000ee;
+  --color-code-bg: #f5f5f5;
+
+  /* 交互与浮层语义色 */
+  --color-tag-active-bg: #111111;
+  --color-tag-active-fg: #ffffff;
+  --color-callout-bg: #fafafa;
+  --color-overlay-bg: rgba(0, 0, 0, 0.86);
+  --color-overlay-fg: #efefef;
+}
+
+html.dark {
+  /* 深色模式配色（非简单反色，针对宋体细笔画与夜间对比度调校） */
+  --color-bg: #161616;
+  --color-fg: #dcdcdc;
+  --color-fg-muted: #8a8a8a;
+  --color-border: #303030;
+  --color-link: #7aa8ff;
+  --color-code-bg: #202020;
+
+  /* 交互与浮层语义色 */
+  --color-tag-active-bg: #dcdcdc;
+  --color-tag-active-fg: #161616;
+  --color-callout-bg: #1c1c1c;
+  --color-overlay-bg: rgba(0, 0, 0, 0.92);
+  --color-overlay-fg: #e5e5e5;
+}

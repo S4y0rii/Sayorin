@@ -1,0 +1,65 @@
+---
+// 极简纯文本图片灯箱（无 SVG 图标），仅作用于带有 data-lightbox="true" 的正文与 Memo 图片，不影响封面图
+---
+
+<div id="lightbox" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="图片预览">
+  <button id="lightbox-close" type="button" class="lightbox-close">[close]</button>
+  <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+  <p id="lightbox-caption" class="lightbox-caption"></p>
+</div>
+
+<script is:inline>
+  (() => {
+    const backdrop = document.getElementById('lightbox');
+    const closeBtn = document.getElementById('lightbox-close');
+    const previewImg = document.getElementById('lightbox-img');
+    const captionEl = document.getElementById('lightbox-caption');
+    if (!backdrop || !previewImg || !captionEl) return;
+
+    function openLightbox(img) {
+      previewImg.src = img.currentSrc || img.src;
+      previewImg.alt = img.alt || '';
+      previewImg.classList.remove('is-zoomed');
+
+      const figure = img.closest('figure');
+      const figcaption = figure ? figure.querySelector('figcaption')?.textContent?.trim() : '';
+      const text = figcaption || img.alt || '';
+      captionEl.textContent = text;
+      captionEl.style.display = text ? 'block' : 'none';
+
+      backdrop.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      backdrop.classList.remove('is-open');
+      previewImg.classList.remove('is-zoomed');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLImageElement)) return;
+      if (target.dataset.lightbox !== 'true') return;
+      e.preventDefault();
+      openLightbox(target);
+    });
+
+    previewImg.addEventListener('click', (e) => {
+      e.stopPropagation();
+      previewImg.classList.toggle('is-zoomed');
+    });
+
+    backdrop.addEventListener('click', closeLightbox);
+    closeBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeLightbox();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && backdrop.classList.contains('is-open')) {
+        closeLightbox();
+      }
+    });
+  })();
+</script>

@@ -1,0 +1,39 @@
+---
+// 为所有代码块注入右上角纯文本 copy / copied 按钮（无 SVG 图标）
+---
+
+<script is:inline>
+  (() => {
+    const blocks = document.querySelectorAll('.prose-content pre.astro-code');
+    for (const pre of blocks) {
+      if (pre.parentElement?.classList.contains('code-block-wrapper')) continue;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block-wrapper';
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.appendChild(pre);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-copy-btn';
+      btn.textContent = 'copy';
+
+      let timer = null;
+      btn.addEventListener('click', async () => {
+        const codeText = pre.querySelector('code')?.innerText ?? pre.innerText;
+        try {
+          await navigator.clipboard.writeText(codeText);
+          btn.textContent = 'copied';
+        } catch {
+          btn.textContent = 'failed';
+        }
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          btn.textContent = 'copy';
+        }, 1500);
+      });
+
+      wrapper.appendChild(btn);
+    }
+  })();
+</script>
